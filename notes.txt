@@ -1,0 +1,72 @@
+* order of passing function def has to be consistent throughout
+
+Look at your function definition:
+def draw(space, window, draw_options):
+But your function call is:
+draw(window, space, draw_options)
+The order matters because Python passes arguments positionally. When you call draw(window, space, draw_options), it assigns:
+
+window → space parameter
+space → window parameter
+draw_options → draw_options parameter
+This causes the parameters to be swapped, which will likely cause an error when the function tries to call methods on the wrong objects.
+
+Fix it by matching the order. Either change the function definition:
+def draw(window, space, draw_options):
+    window.fill("white")
+    space.debug.draw(draw_options)
+
+Or change the function call:
+
+Either approach works—just make sure the order is consistent between where you define the function and where you call it.
+
+ * if you have a very high velocity, there's going to be a chance that betwen the two frames
+where your ball is moving, you don't actually end up finding a collision point(cuz it's too fast)
+-  collision = every single frame you're checking if it's hitting an object
+
+
+The Problem: Imagine your ball is moving super fast. Between frame 1 and frame 2, your ball travels a huge distance. If a wall is in that path, the game might "miss" it because the ball moves past the wall too quickly to detect the collision.
+
+Why it happens: Every frame, the game checks: "Is the ball touching anything right now?" But if the ball is moving faster than the distance between frames, it can teleport through objects without the game noticing.
+
+Example:
+
+Frame 1: Ball is at position X = 100
+Frame 2: Ball is at position X = 500
+Wall is at position X = 250
+
+Real-world analogy: It's like a bullet moving so fast that it goes through a wall before the wall has time to "react" and stop it.
+
+Solution: You can either:
+
+Lower the ball's velocity so it doesn't move too fast per frame
+Use continuous collision detection (check the entire path, not just start/end points)
+Increase your FPS so frames happen more often and distances are shorter
+That's why your apply_impulse_at_local_point((10000, 0), (0, 0)) might make the ball escape—that's a very high force!
+
+
+the mouse clicks logic
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if not ball:  # 1 click = create ball
+                    pressed_pos = pygame.mouse.get_pos()
+                    ball = create_ball(space, 30, 10, pressed_pos)
+                else:
+                    if pressed_pos: # 2click = apply impluse
+                        ball.body.apply_impulse_at_local_point((10000, 0), (0, 0))
+                    # access to the body, apply a very quick force(no force in y, and center of the ball)
+                        pressed_pos = None
+                    else: # 3 click = remove ball
+                        space.remove(ball, ball.body)
+                        ball = None
+                
+Click	       Condition	                Action
+1st	not ball = True	                        Create ball, set pressed_pos
+2nd	not ball = False, pressed_pos = True	Apply impulse, clear pressed_pos
+3rd	not ball = False, pressed_pos = False	Remove ball, clear ball
+
+Think of it like a state machine:
+
+State 1: No ball exists → Click creates it
+State 2: Ball exists, hasn't been pushed → Click pushes it
+State 3: Ball exists, has been pushed → Click removes it
